@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ปฏิทินอัยการ — ระบบจัดการกำหนดการ</title>
+<meta name="theme-color" content="#1a2744">
+<meta name="description" content="ระบบจัดการกำหนดการสืบพยานและเวรปฏิบัติหน้าที่สำหรับอัยการ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ปฏิทินอัยการ">
+<link rel="manifest" href="manifest.json">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@400;600;700&display=swap');
+:root{--navy:#1a2744;--navy-mid:#243460;--gold:#c8a44a;--gold-light:#e8c97a;--cream:#f8f5ef;--white:#fff;--g100:#f0eff0;--g300:#d0cfd4;--g500:#8a8994;--g700:#4a4858;--red:#c0392b;--green:#1e7a4a;--wara-waja:#1a5276;--wara-toramat:#922b21;--wara-dek:#6c3483;--wara-chan:#1e7a4a;--sueb-phayan:#ca6f1e;--truat-phayan:#117a8b;--phi-phaksa:#7b3f00;--other:#4a4858;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Sarabun',sans-serif;background:var(--cream);color:var(--navy);min-height:100vh;}
+
+/* HEADER */
+.app-header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.3);}
+.header-inner{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border-bottom:2px solid var(--gold);}
+.header-title{display:flex;align-items:center;gap:10px;}
+.header-icon{width:36px;height:36px;background:var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.header-text h1{font-family:'Noto Serif Thai',serif;font-size:16px;font-weight:700;}
+.header-text p{font-size:10px;color:var(--gold-light);}
+.header-actions{display:flex;gap:6px;align-items:center;}
+.btn{padding:6px 12px;border-radius:6px;font-family:'Sarabun',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:4px;}
+.btn-gold{background:var(--gold);color:var(--navy);}
+.btn-gold:hover{background:var(--gold-light);}
+.btn-outline{background:transparent;color:var(--gold);border:1px solid var(--gold);}
+.btn-outline:hover{background:rgba(200,164,74,.1);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-success{background:var(--green);color:#fff;}
+.btn-sm{padding:4px 8px;font-size:11px;}
+
+/* LAYOUT */
+.app-body{display:flex;min-height:calc(100vh - 60px);}
+.sidebar{width:220px;background:var(--navy-mid);color:#fff;padding:14px 0;flex-shrink:0;border-right:2px solid var(--gold);overflow-y:auto;}
+.sidebar-section{padding:0 14px 14px;border-bottom:1px solid rgba(200,164,74,.2);margin-bottom:12px;}
+.sidebar-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold);font-weight:600;margin-bottom:8px;}
+.mini-calendar-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.mini-cal-title{font-size:12px;font-weight:600;}
+.mini-nav-btn{background:none;border:none;color:var(--gold);cursor:pointer;font-size:15px;padding:2px 5px;border-radius:3px;}
+.mini-nav-btn:hover{background:rgba(200,164,74,.2);}
+.mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center;}
+.mini-day-header{font-size:9px;color:var(--gold-light);padding:2px 0;}
+.mini-day{font-size:10px;padding:3px 1px;border-radius:3px;cursor:pointer;line-height:1.3;}
+.mini-day:hover{background:rgba(200,164,74,.2);}
+.mini-day.today{background:var(--gold);color:var(--navy);font-weight:700;}
+.mini-day.has-event::after{content:'·';display:block;font-size:10px;color:var(--gold-light);line-height:.6;}
+.mini-day.other-month{color:var(--g500);}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;padding:2px 0;cursor:pointer;}
+.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
+/* MAIN */
+.main{flex:1;padding:16px;overflow:auto;}
+
+/* DASHBOARD */
+.dashboard{margin-bottom:16px;}
+.dash-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;}
+.dash-row.wide{grid-template-columns:2fr 1fr;}
+.dash-card{background:var(--white);border-radius:10px;border:1px solid var(--g300);overflow:hidden;}
+.dash-card-header{padding:10px 14px 8px;border-bottom:1px solid var(--g300);display:flex;align-items:center;justify-content:space-between;}
+.dash-card-title{font-size:12px;font-weight:700;color:var(--navy);letter-spacing:.3px;text-transform:uppercase;}
+.dash-card-body{padding:12px 14px;}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:12px;}
+.stat-card{background:var(--white);border-radius:8px;padding:8px 10px;border:1px solid var(--g300);border-top:3px solid;text-align:center;}
+.stat-num{font-size:20px;font-weight:700;font-family:'Noto Serif Thai',serif;}
+.stat-label{font-size:9px;color:var(--g500);margin-top:1px;font-weight:500;}
+
+/* Upcoming list */
+.upcoming-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;}
+.upcoming-item{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:6px;border:1px solid var(--g300);cursor:pointer;transition:background .1s;}
+.upcoming-item:hover{background:var(--g100);}
+.upcoming-date-badge{min-width:36px;text-align:center;padding:4px 0;}
+.upcoming-date-badge .udb-day{font-size:18px;font-weight:700;font-family:'Noto Serif Thai',serif;line-height:1;}
+.upcoming-date-badge .udb-mon{font-size:9px;color:var(--g500);}
+.upcoming-item-body{flex:1;min-width:0;}
+.upcoming-item-title{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.upcoming-item-meta{font-size:10px;color:var(--g500);margin-top:2px;}
+.upcoming-item-type{display:inline-block;padding:1px 6px;border-radius:10px;color:#fff;font-size:9px;font-weight:600;margin-top:3px;}
+.urgency-badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;}
+.urgency-today{background:#fff3cd;color:#856404;}
+.urgency-tomorrow{background:#d1ecf1;color:#0c5460;}
+.urgency-soon{background:#f8d7da;color:#721c24;}
+
+/* Today summary */
+.today-summary{display:flex;flex-direction:column;gap:6px;}
+.today-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;border-left:3px solid;}
+.today-item-time{font-size:11px;color:var(--g500);min-width:50px;}
+.today-item-title{font-size:12px;font-weight:600;}
+.today-empty{text-align:center;padding:20px;color:var(--g500);font-size:12px;}
+
+/* Quick stats donut */
+.type-breakdown{display:flex;flex-direction:column;gap:4px;}
+.type-bar-row{display:flex;align-items:center;gap:6px;font-size:11px;}
+.type-bar-label{min-width:70px;color:var(--g700);}
+.type-bar-track{flex:1;height:6px;background:var(--g100);border-radius:3px;overflow:hidden;}
+.type-bar-fill{height:100%;border-radius:3px;transition:width .4s;}
+.type-bar-count{min-width:18px;text-align:right;color:var(--g500);font-size:10px;}
+
+/* VIEW BAR */
+.view-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.view-title{font-family:'Noto Serif Thai',serif;font-size:20px;font-weight:700;color:var(--navy);}
+.view-tabs{display:flex;background:var(--white);border:1px solid var(--g300);border-radius:7px;overflow:hidden;}
+.view-tab{padding:6px 14px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:none;font-family:'Sarabun',sans-serif;color:var(--g700);transition:all .15s;}
+.view-tab.active{background:var(--navy);color:var(--gold);}
+
+/* MONTH */
+.month-grid-header{display:grid;grid-template-columns:repeat(7,1fr);background:var(--navy);border-radius:8px 8px 0 0;}
+.month-day-name{padding:8px;text-align:center;font-size:11px;font-weight:600;color:var(--gold);}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--g300);border-top:none;border-radius:0 0 8px 8px;overflow:hidden;background:var(--white);}
+.month-cell{border-right:1px solid var(--g300);border-bottom:1px solid var(--g300);min-height:100px;padding:5px;cursor:pointer;transition:background .1s;position:relative;}
+.month-cell:hover{background:rgba(200,164,74,.05);}
+.month-cell.today{background:rgba(200,164,74,.07);}
+.month-cell.today .cell-date{background:var(--gold);color:var(--navy);border-radius:50%;}
+.month-cell.other-month{background:var(--g100);}
+.month-cell.other-month .cell-date{color:var(--g500);}
+.cell-date{font-size:12px;font-weight:600;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin-bottom:3px;}
+.event-chip{font-size:10px;padding:1px 5px;border-radius:3px;margin-bottom:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:#fff;}
+.more-events{font-size:10px;color:var(--g500);}
+
+/* WEEK */
+.week-grid{background:var(--white);border:1px solid var(--g300);border-radius:8px;overflow:hidden;}
+.week-header-row{display:grid;grid-template-columns:55px repeat(7,1fr);background:var(--navy);}
+.week-day-header{padding:8px 6px;text-align:center;border-left:1px solid rgba(200,164,74,.3);}
+.week-day-header .wdh-name{font-size:10px;color:var(--gold-light);}
+.week-day-header .wdh-num{font-size:17px;font-weight:700;color:#fff;}
+.week-day-header.wdh-today .wdh-num{background:var(--gold);color:var(--navy);border-radius:50%;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;}
+.week-body{display:grid;grid-template-columns:55px repeat(7,1fr);max-height:560px;overflow-y:auto;}
+.time-slot-label{height:46px;padding:4px 5px;font-size:10px;color:var(--g500);text-align:right;border-bottom:1px solid var(--g300);}
+.week-day-col{border-left:1px solid var(--g300);}
+.week-hour-cell{height:46px;border-bottom:1px solid var(--g100);cursor:pointer;}
+.week-hour-cell:hover{background:rgba(200,164,74,.05);}
+
+/* AGENDA */
+.agenda-day-group{margin-bottom:18px;}
+.agenda-date-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.agenda-date-num{font-size:26px;font-weight:700;color:var(--navy);font-family:'Noto Serif Thai',serif;min-width:36px;}
+.agenda-date-day{font-size:11px;color:var(--g500);}
+.agenda-date-label{font-size:13px;font-weight:600;color:var(--navy);}
+.event-card{background:var(--white);border-radius:8px;border-left:4px solid;padding:10px 14px;margin-bottom:7px;box-shadow:0 1px 4px rgba(0,0,0,.07);cursor:pointer;transition:box-shadow .15s,transform .15s;display:flex;gap:14px;align-items:flex-start;}
+.event-card:hover{box-shadow:0 3px 10px rgba(0,0,0,.12);transform:translateY(-1px);}
+.event-card-time{font-size:11px;color:var(--g500);min-width:75px;padding-top:2px;}
+.event-card-body{flex:1;}
+.event-card-title{font-size:13px;font-weight:600;margin-bottom:3px;}
+.event-card-meta{font-size:11px;color:var(--g500);display:flex;gap:10px;flex-wrap:wrap;}
+.event-card-tags{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
+.tag{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600;color:#fff;}
+.event-card-attachments{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;}
+.attachment-pill{font-size:10px;padding:2px 7px;background:var(--g100);border:1px solid var(--g300);border-radius:4px;color:var(--g700);display:flex;align-items:center;gap:3px;cursor:pointer;}
+.attachment-pill:hover{background:var(--g300);}
+.event-card-actions{display:flex;flex-direction:column;gap:3px;}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--g500);font-size:13px;padding:4px;border-radius:4px;transition:all .1s;}
+.icon-btn:hover{background:var(--g100);color:var(--navy);}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(26,39,68,.65);z-index:200;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:12px;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+.modal-lg{max-width:720px;}
+.modal-header{padding:16px 22px 12px;border-bottom:1px solid var(--g300);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1;}
+.modal-title{font-family:'Noto Serif Thai',serif;font-size:17px;font-weight:700;color:var(--navy);}
+.modal-close{background:none;border:none;font-size:18px;cursor:pointer;color:var(--g500);padding:4px;border-radius:4px;}
+.modal-close:hover{background:var(--g100);}
+.modal-body{padding:18px 22px;}
+.modal-footer{padding:12px 22px;border-top:1px solid var(--g300);display:flex;justify-content:flex-end;gap:8px;}
+
+/* FORM */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.form-row.single{grid-template-columns:1fr;}
+.form-row.triple{grid-template-columns:1fr 1fr 1fr;}
+.form-label{display:block;font-size:11px;font-weight:600;color:var(--g700);margin-bottom:4px;letter-spacing:.3px;}
+.form-label .required{color:var(--red);margin-left:2px;}
+.form-control{width:100%;padding:7px 10px;border:1px solid var(--g300);border-radius:6px;font-family:'Sarabun',sans-serif;font-size:13px;color:var(--navy);background:var(--white);transition:border-color .15s;outline:none;}
+.form-control:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,164,74,.15);}
+textarea.form-control{resize:vertical;min-height:70px;}
+.type-selector{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+.type-option{border:2px solid var(--g300);border-radius:7px;padding:7px 5px;text-align:center;cursor:pointer;transition:all .15s;font-size:10px;font-weight:600;font-family:'Sarabun',sans-serif;background:#fff;color:var(--g700);}
+.type-option .type-icon{font-size:16px;display:block;margin-bottom:2px;}
+.type-option:hover{border-color:var(--gold);}
+.type-option.selected{color:#fff;border-color:transparent;}
+.attach-zone{border:2px dashed var(--g300);border-radius:7px;padding:14px;text-align:center;cursor:pointer;transition:border-color .15s;font-size:12px;color:var(--g500);}
+.attach-zone:hover{border-color:var(--gold);}
+.attach-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.attach-item{display:flex;align-items:center;gap:4px;background:var(--g100);border:1px solid var(--g300);border-radius:4px;padding:3px 7px;font-size:11px;color:var(--g700);}
+.attach-remove{cursor:pointer;color:var(--red);font-size:12px;background:none;border:none;padding:0 2px;}
+.alert-options{display:flex;gap:6px;flex-wrap:wrap;}
+.alert-option{border:1px solid var(--g300);border-radius:5px;padding:4px 9px;font-size:11px;cursor:pointer;background:#fff;font-family:'Sarabun',sans-serif;transition:all .1s;}
+.alert-option.active{background:var(--navy);color:var(--gold);border-color:var(--navy);}
+
+/* DETAIL */
+.detail-row{display:flex;gap:10px;margin-bottom:9px;font-size:13px;}
+.detail-icon{font-size:15px;min-width:20px;}
+.detail-text{color:var(--g700);line-height:1.5;}
+
+/* FILE VIEWER */
+.file-viewer-content{min-height:400px;display:flex;align-items:center;justify-content:center;background:var(--g100);border-radius:8px;overflow:hidden;}
+.file-viewer-content iframe{width:100%;height:500px;border:none;}
+.file-viewer-content img{max-width:100%;max-height:500px;object-fit:contain;}
+.file-viewer-content .fv-placeholder{text-align:center;padding:40px;color:var(--g500);}
+.file-list-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--g300);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:background .1s;}
+.file-list-item:hover{background:var(--g100);}
+.file-icon{font-size:24px;}
+.file-info-name{font-size:13px;font-weight:600;}
+.file-info-size{font-size:11px;color:var(--g500);}
+.file-actions{margin-left:auto;display:flex;gap:5px;}
+
+/* GOOGLE CAL */
+.gcal-steps{counter-reset:step;}
+.gcal-step{display:flex;gap:12px;margin-bottom:14px;align-items:flex-start;}
+.gcal-step-num{width:26px;height:26px;background:var(--gold);color:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;margin-top:1px;}
+.gcal-step-body{flex:1;}
+.gcal-step-title{font-size:13px;font-weight:600;margin-bottom:3px;}
+.gcal-step-desc{font-size:12px;color:var(--g700);line-height:1.5;}
+.gcal-btn-big{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--white);border:2px solid var(--g300);border-radius:10px;cursor:pointer;transition:all .15s;width:100%;margin-bottom:8px;font-family:'Sarabun',sans-serif;}
+.gcal-btn-big:hover{border-color:var(--gold);background:rgba(200,164,74,.05);}
+.gcal-btn-icon{font-size:24px;}
+.gcal-btn-text{text-align:left;}
+.gcal-btn-label{font-size:13px;font-weight:700;color:var(--navy);}
+.gcal-btn-desc{font-size:11px;color:var(--g500);}
+
+/* EXPORT/IMPORT */
+.export-section{padding:14px;background:var(--g100);border-radius:8px;margin-bottom:12px;}
+.export-section-title{font-size:13px;font-weight:700;margin-bottom:8px;color:var(--navy);}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:18px;right:18px;z-index:500;display:flex;flex-direction:column;gap:7px;}
+.toast{background:var(--navy);color:#fff;padding:10px 14px;border-radius:8px;border-left:4px solid var(--gold);font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);animation:slideIn .3s ease;max-width:280px;}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+.ics-info{background:rgba(200,164,74,.1);border:1px solid var(--gold);border-radius:6px;padding:9px 12px;font-size:12px;color:var(--navy);margin-bottom:10px;}
+.no-events{text-align:center;padding:36px 20px;color:var(--g500);font-size:13px;}
+.no-events .no-icon{font-size:38px;margin-bottom:8px;}
+
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .dash-row{grid-template-columns:1fr;}
+  .dash-row.wide{grid-template-columns:1fr;}
+  .stats-row{grid-template-columns:repeat(4,1fr);}
+  .form-row{grid-template-columns:1fr;}
+  .type-selector{grid-template-columns:repeat(2,1fr);}
+}
+@media print{.app-header,.sidebar,.view-bar .view-tabs,.header-actions,.dashboard{display:none;}}
+</style>
+</head>
+<body>
+<!-- HEADER -->
+<header class="app-header">
+  <div class="header-inner">
+    <div class="header-title">
+      <div class="header-icon">⚖️</div>
+      <div class="header-text">
+        <h1>ปฏิทินอัยการ</h1>
+        <p>ระบบจัดการกำหนดการสืบพยานและเวรปฏิบัติหน้าที่</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" onclick="openGCalModal()">📅 Google Calendar</button>
+      <button class="btn btn-outline" onclick="openExportModal()">📦 นำเข้า/ส่งออก</button>
+      <button class="btn btn-outline" onclick="requestNotifPermission()">🔔 แจ้งเตือน</button>
+      <button class="btn btn-gold" onclick="openAddModal()">+ เพิ่มกำหนดการ</button>
+    </div>
+  </div>
+</header>
+
+<div class="app-body">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">ปฏิทิน</div>
+      <div class="mini-calendar-nav">
+        <button class="mini-nav-btn" onclick="miniNavMonth(-1)">‹</button>
+        <span class="mini-cal-title" id="miniCalTitle"></span>
+        <button class="mini-nav-btn" onclick="miniNavMonth(1)">›</button>
+      </div>
+      <div class="mini-grid" id="miniCalGrid"></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">กรองประเภท</div>
+      <label class="legend-item"><input type="checkbox" checked onchange="toggleFilter('wara-waja')"><span class="legend-dot" style="background:var(--wara-waja)"></span>เวรวาจา</label>
+      <label class="legend-item"><input type="checkbox" checked onchange="toggleFilter('wara-toramat')"><span class="legend-dot" style="background:var(--wara-toramat)"></span>เวรทรมาน</label>
+      <label class="legend-item"><input type="checkbox" checked onchange="toggleFilter('wara-dek')"><span class="legend-dot" style="background:var(--wara-dek)"></span>เวรสอบเด็ก</label>
+      <label class="legend-item"><input type="checkbox" checked onchange="toggleFilter('wara-chan')"><span class="legend-dot" style="background:var(--wara-chan)"></span>เวรชันสูตร</label>
+      <label class="legend-item"><input type="checkbox" checked onchange="toggleFilter('sueb-phayan')"><span class="legend-dot" style="background:var(--sueb-phayan)"></span>สืบพยาน</label>
+      <label class="legend-item"><input type="checkbox" checked onchange="toggleFilter('truat-phayan')"><span class="legend-dot" style="background:var(--truat-phayan)"></span>ตรวจพยาน</label>
+      <label class="legend-item"><input type="checkbox" checked onchange="toggleFilter('phi-phaksa')"><span class="legend-dot" style="background:var(--phi-phaksa)"></span>วันพิพากษา</label>
+      <label class="legend-item"><input type="checkbox" checked onchange="toggleFilter('other')"><span class="legend-dot" style="background:var(--other)"></span>อื่นๆ</label>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">การดำเนินการ</div>
+      <button class="btn btn-outline" style="width:100%;margin-bottom:5px;font-size:11px;" onclick="openGCalModal()">📅 Google Calendar</button>
+      <button class="btn btn-outline" style="width:100%;margin-bottom:5px;font-size:11px;" onclick="openExportModal()">📦 นำเข้า/ส่งออก</button>
+      <button class="btn btn-outline" style="width:100%;margin-bottom:5px;font-size:11px;" onclick="printCalendar()">🖨️ พิมพ์ปฏิทิน</button>
+      <button class="btn btn-outline" style="width:100%;font-size:11px;" onclick="clearAllData()">🗑️ ล้างข้อมูล</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- DASHBOARD -->
+    <div class="dashboard" id="dashboardSection">
+      <!-- Stats row -->
+      <div class="stats-row" id="statsRow"></div>
+      <!-- Dashboard cards -->
+      <div class="dash-row wide">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <span class="dash-card-title">📌 นัดหมายที่กำลังจะมาถึง</span>
+            <button class="btn btn-outline btn-sm" onclick="setView('agenda',document.querySelectorAll('.view-tab')[2])">ดูทั้งหมด →</button>
+          </div>
+          <div class="dash-card-body"><div class="upcoming-list" id="upcomingList"></div></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header"><span class="dash-card-title">📅 วันนี้</span></div>
+          <div class="dash-card-body"><div id="todayList"></div></div>
+        </div>
+      </div>
+      <div class="dash-row">
+        <div class="dash-card">
+          <div class="dash-card-header"><span class="dash-card-title">📊 สถิติเดือนนี้</span></div>
+          <div class="dash-card-body"><div class="type-breakdown" id="typeBreakdown"></div></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header"><span class="dash-card-title">⚡ ลิงก์ด่วน</span></div>
+          <div class="dash-card-body" id="quickLinks"></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header"><span class="dash-card-title">🔔 แจ้งเตือนถัดไป</span></div>
+          <div class="dash-card-body" id="nextAlerts"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW BAR -->
+    <div class="view-bar">
+      <div class="view-title" id="viewTitle"></div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn btn-outline" onclick="navDate(-1)" style="padding:6px 9px;">‹</button>
+        <button class="btn btn-outline" onclick="goToday()" style="font-size:11px;">วันนี้</button>
+        <button class="btn btn-outline" onclick="navDate(1)" style="padding:6px 9px;">›</button>
+        <div class="view-tabs">
+          <button class="view-tab active" onclick="setView('month',this)">เดือน</button>
+          <button class="view-tab" onclick="setView('week',this)">สัปดาห์</button>
+          <button class="view-tab" onclick="setView('agenda',this)">รายการ</button>
+        </div>
+      </div>
+    </div>
+    <div id="calendarView"></div>
+  </main>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">เพิ่มกำหนดการ</div>
+      <button class="modal-close" onclick="closeModal('addModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">ประเภทกำหนดการ <span class="required">*</span></label>
+        <div class="type-selector" id="typeSelector">
+          <button class="type-option" data-type="wara-waja" onclick="selectType(this)"><span class="type-icon">💬</span>เวรวาจา</button>
+          <button class="type-option" data-type="wara-toramat" onclick="selectType(this)"><span class="type-icon">🔴</span>เวรทรมาน</button>
+          <button class="type-option" data-type="wara-dek" onclick="selectType(this)"><span class="type-icon">👶</span>เวรสอบเด็ก</button>
+          <button class="type-option" data-type="wara-chan" onclick="selectType(this)"><span class="type-icon">🔬</span>เวรชันสูตร</button>
+          <button class="type-option" data-type="sueb-phayan" onclick="selectType(this)"><span class="type-icon">📋</span>สืบพยาน</button>
+          <button class="type-option" data-type="truat-phayan" onclick="selectType(this)"><span class="type-icon">🔍</span>ตรวจพยาน</button>
+          <button class="type-option" data-type="phi-phaksa" onclick="selectType(this)"><span class="type-icon">🏛️</span>วันพิพากษา</button>
+          <button class="type-option" data-type="other" onclick="selectType(this)"><span class="type-icon">📌</span>อื่นๆ</button>
+        </div>
+      </div>
+      <div class="form-row single"><div class="form-group">
+        <label class="form-label">ชื่อเรื่อง / คดี <span class="required">*</span></label>
+        <input type="text" class="form-control" id="evTitle" placeholder="เช่น คดีหมายเลข 123/2567 นายก. ..."/>
+      </div></div>
+      <div class="form-row triple">
+        <div class="form-group"><label class="form-label">วันที่ <span class="required">*</span></label><input type="date" class="form-control" id="evDate"/></div>
+        <div class="form-group"><label class="form-label">เวลาเริ่ม</label><input type="time" class="form-control" id="evTimeStart" value="09:00"/></div>
+        <div class="form-group"><label class="form-label">เวลาสิ้นสุด</label><input type="time" class="form-control" id="evTimeEnd" value="12:00"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">ศาล / สถานที่</label><input type="text" class="form-control" id="evLocation" placeholder="เช่น ศาลอาญากรุงเทพใต้ ห้อง 5"/></div>
+        <div class="form-group"><label class="form-label">ผู้พิพากษา / องค์คณะ</label><input type="text" class="form-control" id="evJudge" placeholder="เช่น นายอ. (ผู้พิพากษา)"/></div>
+      </div>
+      <div class="form-row single"><div class="form-group">
+        <label class="form-label">หมายเหตุ / รายละเอียด</label>
+        <textarea class="form-control" id="evNote" placeholder="รายละเอียดเพิ่มเติม เช่น พยานที่นัดสืบ ประเด็นสำคัญ ฯลฯ"></textarea>
+      </div></div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">🔔 แจ้งเตือนล่วงหน้า</label>
+        <div class="alert-options" id="alertOptions">
+          <button class="alert-option" data-val="30" onclick="toggleAlert(this)">30 นาที</button>
+          <button class="alert-option" data-val="60" onclick="toggleAlert(this)">1 ชม.</button>
+          <button class="alert-option active" data-val="1440" onclick="toggleAlert(this)">1 วัน</button>
+          <button class="alert-option" data-val="2880" onclick="toggleAlert(this)">2 วัน</button>
+          <button class="alert-option" data-val="10080" onclick="toggleAlert(this)">1 สัปดาห์</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">📎 เอกสารแนบ</label>
+        <div class="attach-zone" onclick="document.getElementById('fileInput').click()">
+          <div>คลิกเพื่อแนบเอกสาร (PDF, Word, รูปภาพ)</div>
+          <div style="font-size:11px;margin-top:2px;color:var(--g500)">ไฟล์จะถูกเก็บในแอป (base64)</div>
+        </div>
+        <input type="file" id="fileInput" multiple style="display:none" onchange="addAttachments(this)" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.txt">
+        <div class="attach-list" id="attachList"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('addModal')">ยกเลิก</button>
+      <button class="btn btn-gold" onclick="saveEvent()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div id="detailTypeDot" style="width:11px;height:11px;border-radius:50%;"></div>
+        <div class="modal-title" id="detailTitle"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('detailModal')">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="detailDeleteBtn">🗑️ ลบ</button>
+      <button class="btn btn-outline" onclick="closeModal('detailModal')">ปิด</button>
+      <button class="btn btn-gold" id="detailEditBtn">✏️ แก้ไข</button>
+    </div>
+  </div>
+</div>
+
+<!-- FILE VIEWER MODAL -->
+<div class="modal-overlay" id="fileModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="fileModalTitle">📎 ดูเอกสาร</div>
+      <button class="modal-close" onclick="closeModal('fileModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="file-viewer-content" id="fileViewerContent"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('fileModal')">ปิด</button>
+      <button class="btn btn-gold" id="fileDownloadBtn">⬇️ ดาวน์โหลด</button>
+    </div>
+  </div>
+</div>
+
+<!-- GOOGLE CALENDAR MODAL -->
+<div class="modal-overlay" id="gcalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📅 เชื่อมต่อ Google Calendar</div>
+      <button class="modal-close" onclick="closeModal('gcalModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <button class="gcal-btn-big" onclick="addToGCalDirect()">
+        <span class="gcal-btn-icon">🔗</span>
+        <div class="gcal-btn-text">
+          <div class="gcal-btn-label">เพิ่มนัดหมายถัดไปใน Google Calendar ทันที</div>
+          <div class="gcal-btn-desc">เปิด Google Calendar พร้อมกรอกข้อมูลนัดถัดไปอัตโนมัติ</div>
+        </div>
+      </button>
+      <button class="gcal-btn-big" onclick="downloadICS()">
+        <span class="gcal-btn-icon">📤</span>
+        <div class="gcal-btn-text">
+          <div class="gcal-btn-label">Export ทุกกำหนดการเป็นไฟล์ .ics</div>
+          <div class="gcal-btn-desc">ดาวน์โหลดแล้ว import เข้า Google Calendar ได้ทันที</div>
+        </div>
+      </button>
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--g300);">
+        <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:10px;">วิธี Import .ics เข้า Google Calendar</div>
+        <div class="gcal-step">
+          <div class="gcal-step-num">1</div>
+          <div class="gcal-step-body">
+            <div class="gcal-step-title">ดาวน์โหลดไฟล์ .ics ด้านบน</div>
+          </div>
+        </div>
+        <div class="gcal-step">
+          <div class="gcal-step-num">2</div>
+          <div class="gcal-step-body">
+            <div class="gcal-step-title">เปิด <a href="https://calendar.google.com" target="_blank" style="color:var(--gold);">calendar.google.com</a></div>
+          </div>
+        </div>
+        <div class="gcal-step">
+          <div class="gcal-step-num">3</div>
+          <div class="gcal-step-body">
+            <div class="gcal-step-title">คลิก ⚙️ Settings → Import &amp; export → Import</div>
+          </div>
+        </div>
+        <div class="gcal-step">
+          <div class="gcal-step-num">4</div>
+          <div class="gcal-step-body">
+            <div class="gcal-step-title">เลือกไฟล์ .ics → คลิก Import ✅</div>
+          </div>
+        </div>
+      </div>
+      <div id="upcomingForGcal" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--g300);">
+        <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;">หรือเพิ่มทีละนัดใน Google Calendar:</div>
+        <div id="gcalEventList"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('gcalModal')">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT/IMPORT MODAL -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📦 นำเข้า / ส่งออกข้อมูล</div>
+      <button class="modal-close" onclick="closeModal('exportModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="export-section">
+        <div class="export-section-title">📤 ส่งออกข้อมูล (Export)</div>
+        <p style="font-size:12px;color:var(--g700);margin-bottom:10px;">บันทึกข้อมูลทั้งหมดรวมถึงเอกสารแนบ เพื่อนำไปใช้บนเครื่องอื่น</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="exportJSON()">💾 Export เป็น .json (แนะนำ)</button>
+          <button class="btn btn-outline" onclick="downloadICS()">📅 Export เป็น .ics (Google Calendar)</button>
+        </div>
+        <div id="exportInfo" style="margin-top:8px;font-size:11px;color:var(--g500);"></div>
+      </div>
+      <div class="export-section">
+        <div class="export-section-title">📥 นำเข้าข้อมูล (Import)</div>
+        <p style="font-size:12px;color:var(--g700);margin-bottom:10px;">นำเข้าไฟล์ .json จากเครื่องอื่น (รวมเอกสารแนบทั้งหมด)</p>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📂 เลือกไฟล์ .json</button>
+          <span id="importFileName" style="font-size:12px;color:var(--g500);">ยังไม่ได้เลือก</span>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="previewImport(this)">
+        <div id="importPreview" style="margin-top:10px;"></div>
+      </div>
+      <div class="export-section">
+        <div class="export-section-title">☁️ คัดลอกข้อมูลแบบ Text</div>
+        <p style="font-size:12px;color:var(--g700);margin-bottom:10px;">คัดลอก JSON ไปวางในแอปหมายเหตุ Line หรืออีเมล</p>
+        <button class="btn btn-outline" onclick="copyDataToClipboard()">📋 คัดลอก JSON ไปยัง Clipboard</button>
+        <button class="btn btn-outline" style="margin-left:8px;" onclick="pasteDataFromClipboard()">📋 วาง JSON จาก Clipboard</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('exportModal')">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ==================== TYPES ====================
+const TYPES = {
+  'wara-waja':    {label:'เวรวาจา',    color:'#1a5276', icon:'💬'},
+  'wara-toramat': {label:'เวรทรมาน',   color:'#922b21', icon:'🔴'},
+  'wara-dek':     {label:'เวรสอบเด็ก', color:'#6c3483', icon:'👶'},
+  'wara-chan':    {label:'เวรชันสูตร', color:'#1e7a4a', icon:'🔬'},
+  'sueb-phayan':  {label:'สืบพยาน',    color:'#ca6f1e', icon:'📋'},
+  'truat-phayan': {label:'ตรวจพยาน',   color:'#117a8b', icon:'🔍'},
+  'phi-phaksa':   {label:'วันพิพากษา', color:'#7b3f00', icon:'🏛️'},
+  'other':        {label:'อื่นๆ',       color:'#4a4858', icon:'📌'}
+};
+const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const THAI_MONTHS_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const THAI_DAYS_SHORT = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+const THAI_DAYS_FULL = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+
+// ==================== STORAGE ====================
+const STORAGE_KEY = 'prosecutorCalendarData_v2';
+const DEMO_FLAG = 'prosecutorDemoLoaded';
+
+function loadFromStorage() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) { try { return JSON.parse(raw); } catch(e){} }
+  const oldRaw = localStorage.getItem('prosecutorEvents');
+  if (oldRaw) { try {
+    const d = JSON.parse(oldRaw);
+    if (Array.isArray(d) && d.length > 0) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      localStorage.setItem(DEMO_FLAG, 'migrated');
+      return d;
+    }
+  } catch(e){} }
+  return null;
+}
+function saveEvents() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+  localStorage.setItem('prosecutorEvents', JSON.stringify(events));
+}
+
+// ==================== STATE ====================
+const _stored = loadFromStorage();
+let events = Array.isArray(_stored) ? _stored : [];
+let currentView = 'month';
+let currentDate = new Date();
+let miniDate = new Date();
+let editingId = null;
+let currentAttachments = []; // [{name, type, size, data(base64)}]
+let currentAlerts = [1440];
+let activeFilters = new Set(Object.keys(TYPES));
+let notifScheduled = [];
+
+// ==================== INIT ====================
+function init() {
+  loadDemoData();
+  renderAll();
+  scheduleNotifications();
+}
+
+function loadDemoData() {
+  const flag = localStorage.getItem(DEMO_FLAG);
+  if (events.length > 0 || flag) return;
+  const today = new Date();
+  const fmt = d => fmtDate(d);
+  const add = n => { const d = new Date(today); d.setDate(d.getDate()+n); return d; };
+  events = [
+    {id:'d1',type:'sueb-phayan',title:'คดีหมายเลข 245/2567 นายสมชาย ก.',date:fmt(add(1)),timeStart:'09:00',timeEnd:'12:00',location:'ศาลอาญากรุงเทพใต้ ห้อง 5',judge:'นางสาวพิมพ์ (ผู้พิพากษา)',note:'พยานโจทก์ปาก 1-3',alerts:[1440],attachments:[]},
+    {id:'d2',type:'wara-waja',title:'เวรวาจา ประจำเดือน',date:fmt(add(3)),timeStart:'08:00',timeEnd:'17:00',location:'สำนักงานอัยการ',judge:'',note:'เวรประจำ',alerts:[60,1440],attachments:[]},
+    {id:'d3',type:'wara-dek',title:'สอบเด็กคดีความผิดทางเพศ',date:fmt(add(5)),timeStart:'10:00',timeEnd:'12:00',location:'ห้องสอบเด็กพิเศษ',judge:'',note:'ประสานนักจิตวิทยา',alerts:[1440],attachments:[]},
+    {id:'d4',type:'wara-chan',title:'ชันสูตรพลิกศพ คดี อ.267/67',date:fmt(add(7)),timeStart:'07:00',timeEnd:'09:00',location:'โรงพยาบาลตำรวจ',judge:'',note:'นัดพิสูจน์หลักฐาน',alerts:[60],attachments:[]},
+    {id:'d5',type:'sueb-phayan',title:'คดีหมายเลข 189/2567 นางสาวมาลี ข.',date:fmt(add(10)),timeStart:'09:00',timeEnd:'16:00',location:'ศาลแขวงดุสิต ห้อง 2',judge:'นายสุรศักดิ์ (ผู้พิพากษา)',note:'พยานจำเลย 2 ปาก',alerts:[1440,2880],attachments:[]},
+    {id:'d6',type:'wara-toramat',title:'เวรทรมาน - สอบสวนผู้ต้องหา',date:fmt(add(2)),timeStart:'13:00',timeEnd:'17:00',location:'สถานีตำรวจนางเลิ้ง',judge:'',note:'ตาม พ.ร.บ.ป้องกันทรมาน',alerts:[1440],attachments:[]},
+    {id:'d7',type:'truat-phayan',title:'ตรวจพยาน คดีหมายเลข 312/2567',date:fmt(add(4)),timeStart:'10:00',timeEnd:'12:00',location:'ห้องประชุมสำนักงานอัยการ',judge:'',note:'ตรวจสอบพยานก่อนสืบ 3 ปาก',alerts:[1440],attachments:[]},
+    {id:'d8',type:'phi-phaksa',title:'ฟังคำพิพากษา คดี อ.189/2566',date:fmt(add(14)),timeStart:'09:00',timeEnd:'11:00',location:'ศาลอาญา ห้องพิจารณา 3',judge:'นายสมศักดิ์ (ผู้พิพากษาเจ้าของสำนวน)',note:'นัดฟังคำพิพากษาชั้นต้น',alerts:[1440,2880],attachments:[]},
+  ];
+  saveEvents();
+  localStorage.setItem(DEMO_FLAG, 'loaded');
+}
+
+// ==================== RENDER ALL ====================
+function renderAll() {
+  renderStats();
+  renderDashboard();
+  renderMiniCal();
+  renderView();
+  updateViewTitle();
+}
+
+// ==================== STATS ROW ====================
+function renderStats() {
+  const now = new Date(); now.setHours(0,0,0,0);
+  // นับทุกกำหนดการที่ยังไม่ผ่านมา (upcoming) แยกตามประเภท
+  const tStr = todayStr();
+  const upcomingEvs = events.filter(e => e.date >= tStr);
+  const allEvs = events;
+  let html = Object.entries(TYPES).map(([k,m]) => {
+    const cntUp = upcomingEvs.filter(e=>e.type===k).length;
+    // แสดงเฉพาะ upcoming เท่านั้น
+    if (cntUp === 0) {
+      return `<div class="stat-card" style="border-top-color:${m.color};opacity:.45;">
+        <div class="stat-num" style="color:${m.color}">0</div>
+        <div class="stat-label">${m.label}</div>
+      </div>`;
+    }
+    return `<div class="stat-card" style="border-top-color:${m.color};cursor:pointer;" onclick="openTypePopup('${k}')" title="คลิกเพื่อดูรายการ">
+      <div class="stat-num" style="color:${m.color}">${cntUp}</div>
+      <div class="stat-label">${m.label}</div>
+    </div>`;
+  }).join('');
+  html += `<div class="stat-card" style="border-top-color:var(--gold);cursor:pointer;" onclick="openTypePopup('all')" title="ดูทั้งหมด">
+    <div class="stat-num" style="color:var(--gold)">${upcomingEvs.length}</div>
+    <div class="stat-label">ทั้งหมด</div>
+  </div>`;
+  document.getElementById('statsRow').innerHTML = html;
+}
+
+// ==================== TYPE POPUP (คลิก stat card) ====================
+function openTypePopup(typeKey) {
+  const now = new Date(); now.setHours(0,0,0,0);
+  let filtered = typeKey === 'all' ? [...events] : events.filter(e => e.type === typeKey);
+  filtered.sort((a,b) => new Date(a.date)-new Date(b.date));
+  const meta = typeKey === 'all' ? {label:'กำหนดการทั้งหมด', icon:'📅', color:'var(--gold)'} : (TYPES[typeKey]||TYPES.other);
+  
+  // สร้าง modal popup
+  let existing = document.getElementById('typePopupOverlay');
+  if (existing) existing.remove();
+  
+  const overlay = document.createElement('div');
+  overlay.id = 'typePopupOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(26,39,68,.65);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;';
+  
+  const tStr2 = todayStr();
+  const upcoming = filtered.filter(e => e.date >= tStr2);
+  // แสดงเฉพาะที่ยังไม่ผ่าน
+  
+  const listHTML = (evArr, label) => {
+    if (!evArr.length) return '';
+    return `<div style="font-size:11px;font-weight:700;color:var(--g500);text-transform:uppercase;letter-spacing:1px;margin:10px 0 6px;">${label}</div>` +
+    evArr.map(ev => {
+      const m = TYPES[ev.type]||TYPES.other;
+      const d = parseDate(ev.date);
+      const isToday = ev.date === todayStr();
+      return `<div onclick="closeTypePopup();openDetail('${ev.id}')" style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:7px;border:1px solid var(--g300);margin-bottom:6px;cursor:pointer;background:${isToday?'rgba(200,164,74,.08)':'var(--white)'};transition:background .1s;" onmouseover="this.style.background='var(--g100)'" onmouseout="this.style.background='${isToday?'rgba(200,164,74,.08)':'var(--white)'}'">
+        <div style="min-width:38px;text-align:center;">
+          <div style="font-size:18px;font-weight:700;font-family:Noto Serif Thai,serif;color:var(--navy);line-height:1.1;">${d.getDate()}</div>
+          <div style="font-size:9px;color:var(--g500);">${THAI_MONTHS_S[d.getMonth()]}</div>
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isToday?'🔴 ':''}${ev.title}</div>
+          <div style="font-size:10px;color:var(--g500);margin-top:2px;">${ev.timeStart||'ตลอดวัน'}${ev.location?' · '+ev.location:''}</div>
+          <span style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:10px;background:${m.color};color:#fff;font-size:9px;font-weight:600;">${m.icon} ${m.label}</span>
+          ${ev.attachments&&ev.attachments.length?`<span style="margin-left:4px;font-size:9px;color:var(--g500);">📎${ev.attachments.length}</span>`:''}
+        </div>
+        <div style="font-size:18px;color:var(--g300);">›</div>
+      </div>`;
+    }).join('');
+  };
+  
+  overlay.innerHTML = `<div style="background:var(--white);border-radius:12px;width:100%;max-width:500px;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35);">
+    <div style="padding:14px 18px;border-bottom:1px solid var(--g300);display:flex;align-items:center;gap:10px;background:var(--navy);">
+      <div style="width:10px;height:10px;border-radius:50%;background:${meta.color==='var(--gold)'?'#c8a44a':meta.color};"></div>
+      <div style="font-family:Noto Serif Thai,serif;font-size:16px;font-weight:700;color:#fff;flex:1;">${meta.icon} ${meta.label}</div>
+      <div style="font-size:12px;color:var(--gold);">${upcoming.length} รายการ</div>
+      <button onclick="closeTypePopup()" style="background:none;border:none;color:#aaa;font-size:18px;cursor:pointer;padding:2px 6px;">✕</button>
+    </div>
+    <div style="padding:14px 16px;overflow-y:auto;flex:1;">
+      ${upcoming.length ? listHTML(upcoming, '') : '<div style="text-align:center;padding:30px;color:var(--g500);font-size:13px;">ไม่มีนัดหมายที่จะมาถึง</div>'}
+    </div>
+    <div style="padding:10px 16px;border-top:1px solid var(--g300);display:flex;justify-content:flex-end;gap:8px;">
+      <button onclick="closeTypePopup()" style="padding:7px 16px;border-radius:6px;border:1px solid var(--g300);background:var(--white);cursor:pointer;font-family:Sarabun,sans-serif;font-size:12px;">ปิด</button>
+      <button onclick="closeTypePopup();setView('agenda',document.querySelectorAll('.view-tab')[2])" style="padding:7px 16px;border-radius:6px;border:none;background:var(--gold);color:var(--navy);cursor:pointer;font-family:Sarabun,sans-serif;font-size:12px;font-weight:700;">ดูในรายการ →</button>
+    </div>
+  </div>`;
+  
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeTypePopup(); });
+  document.body.appendChild(overlay);
+}
+
+function closeTypePopup() {
+  const el = document.getElementById('typePopupOverlay');
+  if (el) el.remove();
+}
+
+// ==================== DASHBOARD ====================
+function renderDashboard() {
+  renderUpcoming();
+  renderTodayList();
+  renderTypeBreakdown();
+  renderQuickLinks();
+  renderNextAlerts();
+}
+
+function renderUpcoming() {
+  const now = new Date(); now.setHours(0,0,0,0);
+  const tStr3 = todayStr();
+  const upcoming = events
+    .filter(e => e.date >= tStr3)
+    .sort((a,b) => a.date.localeCompare(b.date))
+    .slice(0, 8);
+  const el = document.getElementById('upcomingList');
+  if (!upcoming.length) { el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--g500);font-size:12px;">ไม่มีนัดหมายที่กำลังจะมาถึง</div>'; return; }
+  const today = fmtDate(new Date());
+  const tomorrow = fmtDate(new Date(Date.now()+86400000));
+  el.innerHTML = upcoming.map(ev => {
+    const meta = TYPES[ev.type]||TYPES.other;
+    const d = parseDate(ev.date);
+    let urgency = '';
+    if (ev.date === today) urgency = '<span class="urgency-badge urgency-today">วันนี้</span>';
+    else if (ev.date === tomorrow) urgency = '<span class="urgency-badge urgency-tomorrow">พรุ่งนี้</span>';
+    else { const diff = Math.ceil((d-new Date())/86400000);
+      if (diff <= 3) urgency = `<span class="urgency-badge urgency-soon">${diff} วัน</span>`; }
+    return `<div class="upcoming-item" onclick="openDetail('${ev.id}')">
+      <div class="upcoming-date-badge">
+        <div class="udb-day">${d.getDate()}</div>
+        <div class="udb-mon">${THAI_MONTHS_S[d.getMonth()]}</div>
+      </div>
+      <div class="upcoming-item-body">
+        <div class="upcoming-item-title">${ev.title}</div>
+        <div class="upcoming-item-meta">${ev.timeStart||''} ${ev.location?'· '+ev.location:''}</div>
+        <span class="upcoming-item-type" style="background:${meta.color}">${meta.icon} ${meta.label}</span>
+        ${urgency ? ' '+urgency : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTodayList() {
+  const today = todayStr();
+  const todayEvs = events.filter(e=>e.date===today).sort((a,b)=>(a.timeStart||'').localeCompare(b.timeStart||''));
+  const el = document.getElementById('todayList');
+  if (!todayEvs.length) { el.innerHTML = '<div class="today-empty">📭 ไม่มีกำหนดการวันนี้</div>'; return; }
+  el.innerHTML = todayEvs.map(ev => {
+    const meta = TYPES[ev.type]||TYPES.other;
+    return `<div class="today-item" style="border-left-color:${meta.color};background:${meta.color}11;cursor:pointer;" onclick="openDetail('${ev.id}')">
+      <div class="today-item-time">${ev.timeStart||'ตลอดวัน'}</div>
+      <div class="today-item-title">${meta.icon} ${ev.title}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTypeBreakdown() {
+  const now = new Date(); now.setHours(0,0,0,0);
+  // แสดงทั้งหมด ไม่จำกัดเดือน
+  const tStr = todayStr();
+  const upcomingEvs = events.filter(e => e.date >= tStr);
+  const allEvs = events;
+  const maxAll = Math.max(1, ...Object.keys(TYPES).map(k=>allEvs.filter(e=>e.type===k).length));
+  const el = document.getElementById('typeBreakdown');
+  el.innerHTML = `<div style="font-size:10px;color:var(--g500);margin-bottom:6px;display:flex;justify-content:space-between;"><span>ประเภท</span><span>นัดที่จะมาถึง</span></div>` +
+  Object.entries(TYPES).map(([k,m]) => {
+    const cntAll = allEvs.filter(e=>e.type===k).length;
+    const cntUp = upcomingEvs.filter(e=>e.type===k).length;
+    const pct = Math.round(cntAll/maxAll*100);
+    return `<div class="type-bar-row" style="cursor:pointer;" onclick="openTypePopup('${k}')">
+      <div class="type-bar-label">${m.icon} ${m.label}</div>
+      <div class="type-bar-track"><div class="type-bar-fill" style="width:${pct}%;background:${m.color}"></div></div>
+      <div class="type-bar-count" style="font-size:10px;color:var(--g700);min-width:18px;">${cntUp}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderQuickLinks() {
+  const el = document.getElementById('quickLinks');
+  const now = new Date();
+  const tStr5 = todayStr();
+  const next = events.filter(e=>e.date>=tStr5).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  let html = '';
+  if (next) {
+    const meta = TYPES[next.type]||TYPES.other;
+    html += `<div style="font-size:11px;color:var(--g500);margin-bottom:6px;">นัดถัดไป:</div>
+    <div style="padding:8px;background:${meta.color}15;border:1px solid ${meta.color}44;border-radius:7px;margin-bottom:10px;cursor:pointer;" onclick="openDetail('${next.id}')">
+      <div style="font-size:12px;font-weight:600;">${meta.icon} ${next.title}</div>
+      <div style="font-size:11px;color:var(--g500);margin-top:2px;">${new Date(next.date).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})} ${next.timeStart||''}</div>
+    </div>`;
+  }
+  html += `<div style="display:flex;flex-direction:column;gap:5px;">
+    <button class="btn btn-outline btn-sm" style="justify-content:flex-start;" onclick="addNextToGCal()">🔗 เพิ่มนัดถัดไปใน GCal</button>
+    <button class="btn btn-outline btn-sm" style="justify-content:flex-start;" onclick="openGCalModal()">📅 เปิด Google Calendar</button>
+    <button class="btn btn-outline btn-sm" style="justify-content:flex-start;" onclick="openExportModal()">📦 ส่งออกข้อมูล</button>
+  </div>`;
+  el.innerHTML = html;
+}
+
+function renderNextAlerts() {
+  const now = new Date();
+  const tStr6 = todayStr();
+  const withAlerts = events
+    .filter(e => e.date >= tStr6 && e.alerts && e.alerts.length)
+    .sort((a,b) => a.date.localeCompare(b.date))
+    .slice(0, 4);
+  const el = document.getElementById('nextAlerts');
+  if (!withAlerts.length) { el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--g500);font-size:12px;">ไม่มีการแจ้งเตือน<br><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="requestNotifPermission()">เปิดแจ้งเตือน</button></div>'; return; }
+  el.innerHTML = withAlerts.map(ev => {
+    const meta = TYPES[ev.type]||TYPES.other;
+    const d = parseDate(ev.date);
+    const alertTxt = ev.alerts.map(a => a<60?a+'น.':a<1440?(a/60)+'ชม.':(a/1440)+'วัน').join(', ');
+    return `<div style="display:flex;gap:8px;align-items:center;padding:6px;border-radius:5px;border:1px solid var(--g300);margin-bottom:5px;cursor:pointer;" onclick="openDetail('${ev.id}')">
+      <span style="font-size:18px;">${meta.icon}</span>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ev.title}</div>
+        <div style="font-size:10px;color:var(--g500);">${d.getDate()} ${THAI_MONTHS_S[d.getMonth()]} · 🔔 ${alertTxt}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ==================== MINI CAL ====================
+function renderMiniCal() {
+  const y=miniDate.getFullYear(), m=miniDate.getMonth();
+  document.getElementById('miniCalTitle').textContent = `${THAI_MONTHS[m].slice(0,3)} ${y+543}`;
+  const firstDay = new Date(y,m,1).getDay();
+  const days = new Date(y,m+1,0).getDate();
+  const today = new Date();
+  const evDates = new Set(events.map(e=>e.date));
+  let html = THAI_DAYS_SHORT.map(d=>`<div class="mini-day-header">${d}</div>`).join('');
+  for(let i=0;i<firstDay;i++){const pd=new Date(y,m,-firstDay+i+1).getDate();html+=`<div class="mini-day other-month">${pd}</div>`;}
+  for(let d=1;d<=days;d++){
+    const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isT=y===today.getFullYear()&&m===today.getMonth()&&d===today.getDate();
+    html+=`<div class="mini-day ${isT?'today':''} ${evDates.has(ds)?'has-event':''}" onclick="goToDate('${ds}')">${d}</div>`;
+  }
+  document.getElementById('miniCalGrid').innerHTML=html;
+}
+
+// ==================== VIEWS ====================
+function renderView() {
+  const c = document.getElementById('calendarView');
+  if(currentView==='month') c.innerHTML=renderMonthView();
+  else if(currentView==='week') c.innerHTML=renderWeekView();
+  else c.innerHTML=renderAgendaView();
+}
+
+function updateViewTitle() {
+  const y=currentDate.getFullYear(), m=currentDate.getMonth();
+  let t='';
+  if(currentView==='month') t=`${THAI_MONTHS[m]} ${y+543}`;
+  else if(currentView==='week'){const s=getWeekStart(currentDate),e=new Date(s);e.setDate(e.getDate()+6);t=`${s.getDate()} – ${e.getDate()} ${THAI_MONTHS[e.getMonth()]} ${e.getFullYear()+543}`;}
+  else t=`รายการ — ${THAI_MONTHS[m]} ${y+543}`;
+  document.getElementById('viewTitle').textContent=t;
+}
+
+function renderMonthView() {
+  const y=currentDate.getFullYear(),m=currentDate.getMonth();
+  const firstDay=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  const today=new Date();
+  let html=`<div class="month-grid-header">${THAI_DAYS_FULL.map(d=>`<div class="month-day-name">${d}</div>`).join('')}</div><div class="month-grid">`;
+  const total=Math.ceil((firstDay+days)/7)*7;
+  for(let i=0;i<total;i++){
+    const dn=i-firstDay+1;
+    const isOther=dn<1||dn>days;
+    const actual=isOther?new Date(y,m,dn):new Date(y,m,dn);
+    const ds=fmtDate(actual);
+    const isT=!isOther&&y===today.getFullYear()&&m===today.getMonth()&&dn===today.getDate();
+    const devs=getFilteredEvents().filter(e=>e.date===ds);
+    html+=`<div class="month-cell ${isOther?'other-month':''} ${isT?'today':''}" onclick="openAddModal('${ds}')">`;
+    html+=`<div class="cell-date">${actual.getDate()}</div>`;
+    devs.slice(0,3).forEach(ev=>{const meta=TYPES[ev.type]||TYPES.other;html+=`<div class="event-chip" style="background:${meta.color}" onclick="event.stopPropagation();openDetail('${ev.id}')" title="${ev.title}">${meta.icon} ${ev.title}</div>`;});
+    if(devs.length>3) html+=`<div class="more-events">+${devs.length-3}</div>`;
+    html+=`</div>`;
+  }
+  return html+'</div>';
+}
+
+function renderWeekView() {
+  const start=getWeekStart(currentDate);
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return d;});
+  const today=new Date();
+  let html=`<div class="week-grid"><div class="week-header-row"><div style="background:var(--navy)"></div>`;
+  days.forEach(d=>{const isT=d.toDateString()===today.toDateString();html+=`<div class="week-day-header ${isT?'wdh-today':''}"><div class="wdh-name">${THAI_DAYS_SHORT[d.getDay()]}</div><div class="wdh-num">${d.getDate()}</div></div>`;});
+  html+=`</div><div class="week-body"><div class="time-col">`;
+  for(let h=7;h<=20;h++) html+=`<div class="time-slot-label">${String(h).padStart(2,'0')}:00</div>`;
+  html+=`</div>`;
+  days.forEach(d=>{
+    const ds=fmtDate(d);
+    const devs=getFilteredEvents().filter(e=>e.date===ds);
+    html+=`<div class="week-day-col">`;
+    for(let h=7;h<=20;h++){
+      const he=devs.filter(e=>e.timeStart&&parseInt(e.timeStart)===h);
+      html+=`<div class="week-hour-cell" onclick="openAddModal('${ds}','${String(h).padStart(2,'0')}:00')">`;
+      he.forEach(ev=>{const meta=TYPES[ev.type]||TYPES.other;html+=`<div class="event-chip" style="background:${meta.color};margin:1px;font-size:9px;cursor:pointer;" onclick="event.stopPropagation();openDetail('${ev.id}')">${meta.icon} ${ev.title}</div>`;});
+      html+=`</div>`;
+    }
+    html+=`</div>`;
+  });
+  return html+'</div></div>';
+}
+
+function renderAgendaView() {
+  const y=currentDate.getFullYear(),m=currentDate.getMonth();
+  const ms=new Date(y,m,1),me=new Date(y,m+1,0);
+  const monthPfx = getMonthPrefix(y, m);
+  const evs=getFilteredEvents().filter(e=>e.date.startsWith(monthPfx)).sort((a,b)=>{
+    const dc=a.date.localeCompare(b.date);
+    return dc!==0?dc:(a.timeStart||'').localeCompare(b.timeStart||'');
+  });
+  if(!evs.length) return `<div class="no-events"><div class="no-icon">📅</div><div>ไม่มีกำหนดการในเดือนนี้</div><div style="margin-top:8px;"><button class="btn btn-gold" onclick="openAddModal()">+ เพิ่มกำหนดการ</button></div></div>`;
+  const grp={};
+  evs.forEach(ev=>{if(!grp[ev.date])grp[ev.date]=[];grp[ev.date].push(ev);});
+  let html='<div class="agenda-view">';
+  Object.entries(grp).forEach(([date,devs])=>{
+    const d=parseDate(date);
+    html+=`<div class="agenda-day-group"><div class="agenda-date-header"><div class="agenda-date-num">${d.getDate()}</div><div><div class="agenda-date-day">${THAI_DAYS_FULL[d.getDay()]}</div><div class="agenda-date-label">${THAI_MONTHS[d.getMonth()]} ${d.getFullYear()+543}</div></div></div><div>`;
+    devs.forEach(ev=>{
+      const meta=TYPES[ev.type]||TYPES.other;
+      const attachHTML=ev.attachments&&ev.attachments.length?`<div class="event-card-attachments">${ev.attachments.map((a,i)=>`<span class="attachment-pill" onclick="event.stopPropagation();viewAttachment('${ev.id}',${i})">📎 ${a.name}</span>`).join('')}</div>`:'';
+      html+=`<div class="event-card" style="border-left-color:${meta.color}" onclick="openDetail('${ev.id}')">
+        <div class="event-card-time"><div>${ev.timeStart||'ตลอดวัน'}</div>${ev.timeEnd?`<div>– ${ev.timeEnd}</div>`:''}</div>
+        <div class="event-card-body">
+          <div class="event-card-title">${ev.title}</div>
+          <div class="event-card-meta">${ev.location?`<span>📍 ${ev.location}</span>`:''} ${ev.judge?`<span>⚖️ ${ev.judge}</span>`:''}</div>
+          <div class="event-card-tags"><span class="tag" style="background:${meta.color}">${meta.icon} ${meta.label}</span>${ev.alerts&&ev.alerts.length?'<span class="tag" style="background:#555">🔔</span>':''}</div>
+          ${attachHTML}
+        </div>
+        <div class="event-card-actions">
+          <button class="icon-btn" onclick="event.stopPropagation();editEvent('${ev.id}')" title="แก้ไข">✏️</button>
+          <button class="icon-btn" onclick="event.stopPropagation();deleteEvent('${ev.id}')" title="ลบ">🗑️</button>
+          <button class="icon-btn" onclick="event.stopPropagation();addSingleToGCal('${ev.id}')" title="เพิ่มใน GCal">📅</button>
+        </div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  });
+  return html+'</div>';
+}
+
+// ==================== MODAL: ADD/EDIT ====================
+let selectedType='';
+
+function openAddModal(date='', time='') {
+  editingId=null; selectedType=''; currentAttachments=[]; currentAlerts=[1440];
+  document.getElementById('modalTitle').textContent='เพิ่มกำหนดการ';
+  document.getElementById('evTitle').value='';
+  document.getElementById('evDate').value=date||fmtDate(new Date());
+  document.getElementById('evTimeStart').value=time||'09:00';
+  document.getElementById('evTimeEnd').value='12:00';
+  document.getElementById('evLocation').value='';
+  document.getElementById('evJudge').value='';
+  document.getElementById('evNote').value='';
+  document.querySelectorAll('.type-option').forEach(b=>{b.classList.remove('selected');b.style.background='';b.style.color='';b.style.borderColor='';});
+  document.querySelectorAll('.alert-option').forEach(b=>b.classList.toggle('active',b.dataset.val==='1440'));
+  document.getElementById('attachList').innerHTML='';
+  document.getElementById('addModal').classList.add('open');
+}
+
+function selectType(btn) {
+  selectedType=btn.dataset.type;
+  document.querySelectorAll('.type-option').forEach(b=>{b.classList.remove('selected');b.style.background='';b.style.color='';b.style.borderColor='';});
+  btn.classList.add('selected');
+  const meta=TYPES[selectedType];
+  btn.style.background=meta.color; btn.style.color='#fff'; btn.style.borderColor=meta.color;
+}
+
+function toggleAlert(btn) {
+  const v=parseInt(btn.dataset.val); btn.classList.toggle('active');
+  if(btn.classList.contains('active')) currentAlerts.push(v);
+  else currentAlerts=currentAlerts.filter(x=>x!==v);
+}
+
+// FILE HANDLING — store as base64
+function addAttachments(input) {
+  const files=Array.from(input.files);
+  files.forEach(f=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      currentAttachments.push({name:f.name,type:f.type,size:f.size,data:e.target.result});
+      renderAttachList();
+    };
+    reader.readAsDataURL(f);
+  });
+  input.value='';
+}
+
+function renderAttachList() {
+  document.getElementById('attachList').innerHTML=currentAttachments.map((a,i)=>`
+    <div class="attach-item">📎 ${a.name} <span style="color:var(--g500)">(${(a.size/1024).toFixed(1)}KB)</span>
+      <button class="attach-remove" onclick="removeAttach(${i})">✕</button>
+    </div>`).join('');
+}
+
+function removeAttach(i){ currentAttachments.splice(i,1); renderAttachList(); }
+
+function saveEvent() {
+  const title=document.getElementById('evTitle').value.trim();
+  const date=document.getElementById('evDate').value;
+  if(!title){showToast('กรุณากรอกชื่อเรื่อง/คดี','error');return;}
+  if(!date){showToast('กรุณาเลือกวันที่','error');return;}
+  if(!selectedType&&!editingId){showToast('กรุณาเลือกประเภทกำหนดการ','error');return;}
+  const ev={
+    id:editingId||Date.now().toString(),
+    type:selectedType||(editingId?events.find(e=>e.id===editingId)?.type:'other'),
+    title, date,
+    timeStart:document.getElementById('evTimeStart').value,
+    timeEnd:document.getElementById('evTimeEnd').value,
+    location:document.getElementById('evLocation').value,
+    judge:document.getElementById('evJudge').value,
+    note:document.getElementById('evNote').value,
+    alerts:[...currentAlerts],
+    attachments:[...currentAttachments],
+  };
+  if(editingId){const idx=events.findIndex(e=>e.id===editingId);events[idx]=ev;showToast('✅ แก้ไขเรียบร้อย');}
+  else{events.push(ev);showToast('✅ เพิ่มกำหนดการเรียบร้อย');}
+  saveEvents(); closeModal('addModal'); renderAll(); scheduleNotifications();
+}
+
+// ==================== DETAIL MODAL ====================
+function openDetail(id) {
+  const ev=events.find(e=>e.id===id); if(!ev) return;
+  const meta=TYPES[ev.type]||TYPES.other;
+  document.getElementById('detailTitle').textContent=ev.title;
+  document.getElementById('detailTypeDot').style.background=meta.color;
+  const d=parseDate(ev.date);
+  const gcalUrl=buildGCalUrl(ev);
+  const attachHTML=ev.attachments&&ev.attachments.length?`
+    <div class="detail-row"><span class="detail-icon">📎</span><span class="detail-text"><strong>เอกสารแนบ:</strong></span></div>
+    ${ev.attachments.map((a,i)=>`
+      <div class="file-list-item" onclick="viewAttachment('${id}',${i})">
+        <span class="file-icon">${getFileIcon(a.type)}</span>
+        <div><div class="file-info-name">${a.name}</div><div class="file-info-size">${(a.size/1024).toFixed(1)} KB</div></div>
+        <div class="file-actions">
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();viewAttachment('${id}',${i})">👁️ ดู</button>
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();downloadAttachment('${id}',${i})">⬇️</button>
+        </div>
+      </div>`).join('')}`:'';
+  document.getElementById('detailBody').innerHTML=`
+    <div class="detail-row"><span class="detail-icon">${meta.icon}</span><span class="detail-text"><strong>${meta.label}</strong></span></div>
+    <div class="detail-row"><span class="detail-icon">📅</span><span class="detail-text">${THAI_DAYS_FULL[d.getDay()]}ที่ ${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${d.getFullYear()+543}</span></div>
+    ${ev.timeStart?`<div class="detail-row"><span class="detail-icon">⏰</span><span class="detail-text">${ev.timeStart}${ev.timeEnd?' – '+ev.timeEnd:''} น.</span></div>`:''}
+    ${ev.location?`<div class="detail-row"><span class="detail-icon">📍</span><span class="detail-text">${ev.location}</span></div>`:''}
+    ${ev.judge?`<div class="detail-row"><span class="detail-icon">⚖️</span><span class="detail-text">${ev.judge}</span></div>`:''}
+    ${ev.note?`<div class="detail-row"><span class="detail-icon">📝</span><span class="detail-text">${ev.note}</span></div>`:''}
+    ${ev.alerts&&ev.alerts.length?`<div class="detail-row"><span class="detail-icon">🔔</span><span class="detail-text">แจ้งเตือน: ${ev.alerts.map(a=>a<60?a+'น.':a<1440?(a/60)+'ชม.':(a/1440)+'วัน').join(', ')}</span></div>`:''}
+    <div class="detail-row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--g300);">
+      <a href="${gcalUrl}" target="_blank" class="btn btn-outline btn-sm" style="text-decoration:none;">📅 เพิ่มใน Google Calendar</a>
+    </div>
+    ${attachHTML}`;
+  document.getElementById('detailEditBtn').onclick=()=>{closeModal('detailModal');editEvent(id);};
+  document.getElementById('detailDeleteBtn').onclick=()=>{closeModal('detailModal');deleteEvent(id);};
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function editEvent(id) {
+  const ev=events.find(e=>e.id===id); if(!ev) return;
+  editingId=id; selectedType=ev.type;
+  currentAttachments=[...(ev.attachments||[])]; currentAlerts=[...(ev.alerts||[1440])];
+  document.getElementById('modalTitle').textContent='แก้ไขกำหนดการ';
+  document.getElementById('evTitle').value=ev.title;
+  document.getElementById('evDate').value=ev.date;
+  document.getElementById('evTimeStart').value=ev.timeStart||'09:00';
+  document.getElementById('evTimeEnd').value=ev.timeEnd||'12:00';
+  document.getElementById('evLocation').value=ev.location||'';
+  document.getElementById('evJudge').value=ev.judge||'';
+  document.getElementById('evNote').value=ev.note||'';
+  document.querySelectorAll('.type-option').forEach(b=>{ if(b.dataset.type===ev.type) selectType(b); });
+  document.querySelectorAll('.alert-option').forEach(b=>b.classList.toggle('active',currentAlerts.includes(parseInt(b.dataset.val))));
+  renderAttachList();
+  document.getElementById('addModal').classList.add('open');
+}
+
+function deleteEvent(id) {
+  if(!confirm('ต้องการลบกำหนดการนี้ใช่หรือไม่?')) return;
+  events=events.filter(e=>e.id!==id); saveEvents();
+  showToast('🗑️ ลบกำหนดการเรียบร้อย'); renderAll();
+}
+
+// ==================== FILE VIEWER ====================
+function getFileIcon(type) {
+  if(type&&type.includes('pdf')) return '📄';
+  if(type&&type.includes('image')) return '🖼️';
+  if(type&&(type.includes('word')||type.includes('document'))) return '📝';
+  return '📎';
+}
+
+function viewAttachment(evId, idx) {
+  const ev=events.find(e=>e.id===evId); if(!ev) return;
+  const att=ev.attachments[idx]; if(!att||!att.data) {showToast('ไฟล์นี้ไม่มีข้อมูล (แนบก่อน fix)','error');return;}
+  document.getElementById('fileModalTitle').textContent=`📎 ${att.name}`;
+  const content=document.getElementById('fileViewerContent');
+  if(att.type&&att.type.includes('image')) {
+    content.innerHTML=`<img src="${att.data}" alt="${att.name}">`;
+  } else if(att.type&&att.type.includes('pdf')) {
+    content.innerHTML=`<iframe src="${att.data}"></iframe>`;
+  } else {
+    content.innerHTML=`<div class="fv-placeholder">
+      <div style="font-size:48px;margin-bottom:12px;">${getFileIcon(att.type)}</div>
+      <div style="font-size:14px;font-weight:600;">${att.name}</div>
+      <div style="font-size:12px;margin-top:6px;color:var(--g500)">ไฟล์ประเภทนี้ไม่สามารถแสดงผลในแอปได้<br>กรุณาดาวน์โหลดเพื่อเปิดด้วยโปรแกรมภายนอก</div>
+    </div>`;
+  }
+  document.getElementById('fileDownloadBtn').onclick=()=>downloadAttachment(evId,idx);
+  document.getElementById('fileModal').classList.add('open');
+}
+
+function downloadAttachment(evId, idx) {
+  const ev=events.find(e=>e.id===evId); if(!ev) return;
+  const att=ev.attachments[idx]; if(!att||!att.data) {showToast('ไม่มีข้อมูลไฟล์','error');return;}
+  const a=document.createElement('a');
+  a.href=att.data; a.download=att.name; a.click();
+}
+
+// ==================== GOOGLE CALENDAR ====================
+function buildGCalUrl(ev) {
+  const meta=TYPES[ev.type]||TYPES.other;
+  const title=encodeURIComponent(`${meta.icon} [${meta.label}] ${ev.title}`);
+  const dateStr=ev.date.replace(/-/g,'');
+  const startT=ev.timeStart?ev.timeStart.replace(':','')+'00':'090000';
+  const endT=ev.timeEnd?ev.timeEnd.replace(':','')+'00':'120000';
+  const dt=`${dateStr}T${startT}/${dateStr}T${endT}`;
+  let details='';
+  if(ev.judge) details+=`ผู้พิพากษา: ${ev.judge}\n`;
+  if(ev.note) details+=`หมายเหตุ: ${ev.note}`;
+  const loc=encodeURIComponent(ev.location||'');
+  const det=encodeURIComponent(details);
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dt}&location=${loc}&details=${det}`;
+}
+
+function addSingleToGCal(id) {
+  const ev=events.find(e=>e.id===id); if(!ev) return;
+  window.open(buildGCalUrl(ev),'_blank');
+  showToast('📅 เปิด Google Calendar แล้ว');
+}
+
+function addNextToGCal() {
+  const now=new Date();
+  const next=events.filter(e=>e.date>=todayStr()).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  if(!next){showToast('ไม่มีนัดหมายถัดไป','error');return;}
+  window.open(buildGCalUrl(next),'_blank');
+  showToast('📅 เปิด Google Calendar แล้ว');
+}
+
+function addToGCalDirect() {
+  const now=new Date();
+  const next=events.filter(e=>e.date>=todayStr()).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  if(!next){showToast('ไม่มีนัดหมายถัดไป','error');return;}
+  window.open(buildGCalUrl(next),'_blank');
+  closeModal('gcalModal');
+}
+
+function openGCalModal() {
+  // Populate event list
+  const now=new Date();
+  const upcoming=events.filter(e=>e.date>=todayStr()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6);
+  const el=document.getElementById('gcalEventList');
+  el.innerHTML=upcoming.map(ev=>{
+    const meta=TYPES[ev.type]||TYPES.other;
+    const d=parseDate(ev.date);
+    return `<div style="display:flex;align-items:center;gap:8px;padding:7px;border:1px solid var(--g300);border-radius:7px;margin-bottom:6px;">
+      <span style="font-size:18px;">${meta.icon}</span>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ev.title}</div>
+        <div style="font-size:10px;color:var(--g500);">${d.getDate()} ${THAI_MONTHS_S[d.getMonth()]} · ${ev.timeStart||'ตลอดวัน'}</div>
+      </div>
+      <a href="${buildGCalUrl(ev)}" target="_blank" class="btn btn-outline btn-sm" style="text-decoration:none;white-space:nowrap;">📅 เพิ่ม</a>
+    </div>`;
+  }).join('');
+  document.getElementById('gcalModal').classList.add('open');
+}
+
+// ==================== ICS EXPORT ====================
+function downloadICS() {
+  let ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ปฏิทินอัยการ//TH\r\nCALSCALE:GREGORIAN\r\n`;
+  events.forEach(ev=>{
+    const meta=TYPES[ev.type]||TYPES.other;
+    const ds=ev.date.replace(/-/g,'');
+    const st=ev.timeStart?ev.timeStart.replace(':','')+'00':'090000';
+    const et=ev.timeEnd?ev.timeEnd.replace(':','')+'00':'120000';
+    const alMin=ev.alerts&&ev.alerts[0]||1440;
+    let desc=''; if(ev.judge) desc+=`ผู้พิพากษา: ${ev.judge}\\n`; if(ev.note) desc+=ev.note;
+    ics+=`BEGIN:VEVENT\r\nUID:${ev.id}@prosecutor\r\nDTSTART:${ds}T${st}\r\nDTEND:${ds}T${et}\r\nSUMMARY:${meta.icon} [${meta.label}] ${ev.title}\r\n`;
+    if(ev.location) ics+=`LOCATION:${ev.location}\r\n`;
+    if(desc) ics+=`DESCRIPTION:${desc}\r\n`;
+    ics+=`BEGIN:VALARM\r\nTRIGGER:-PT${alMin}M\r\nACTION:DISPLAY\r\nDESCRIPTION:แจ้งเตือน: ${ev.title}\r\nEND:VALARM\r\nEND:VEVENT\r\n`;
+  });
+  ics+=`END:VCALENDAR`;
+  const b=new Blob([ics],{type:'text/calendar;charset=utf-8'});
+  const url=URL.createObjectURL(b);
+  const a=document.createElement('a'); a.href=url; a.download='prosecutor-calendar.ics'; a.click(); URL.revokeObjectURL(url);
+  showToast('⬇️ ดาวน์โหลด .ics เรียบร้อย');
+}
+
+// ==================== JSON EXPORT/IMPORT ====================
+function openExportModal() {
+  const el=document.getElementById('exportInfo');
+  el.textContent=`ข้อมูลทั้งหมด: ${events.length} กำหนดการ, เอกสารแนบ: ${events.reduce((s,e)=>s+(e.attachments||[]).length,0)} ไฟล์`;
+  document.getElementById('exportModal').classList.add('open');
+}
+
+function exportJSON() {
+  const data={version:2,exportedAt:new Date().toISOString(),events};
+  const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(b);
+  const a=document.createElement('a');
+  a.href=url; a.download=`prosecutor-calendar-${fmtDate(new Date())}.json`; a.click(); URL.revokeObjectURL(url);
+  showToast(`💾 Export ${events.length} กำหนดการเรียบร้อย`);
+}
+
+function previewImport(input) {
+  const file=input.files[0]; if(!file) return;
+  document.getElementById('importFileName').textContent=file.name;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try {
+      const data=JSON.parse(e.target.result);
+      const evs=data.events||data;
+      if(!Array.isArray(evs)) throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+      const attachCount=evs.reduce((s,ev)=>s+(ev.attachments||[]).filter(a=>a.data).length,0);
+      document.getElementById('importPreview').innerHTML=`
+        <div style="padding:10px;background:#d4edda;border:1px solid #c3e6cb;border-radius:6px;font-size:12px;color:#155724;">
+          ✅ พบ <strong>${evs.length}</strong> กำหนดการ, เอกสารแนบ <strong>${attachCount}</strong> ไฟล์
+          <div style="margin-top:8px;display:flex;gap:8px;">
+            <button class="btn btn-success btn-sm" onclick="doImport(false)">+ เพิ่มจากไฟล์ (รวมกับที่มีอยู่)</button>
+            <button class="btn btn-danger btn-sm" onclick="doImport(true)">🔄 แทนที่ข้อมูลทั้งหมด</button>
+          </div>
+        </div>`;
+      window._importData=evs;
+    } catch(err) {
+      document.getElementById('importPreview').innerHTML=`<div style="padding:10px;background:#f8d7da;border:1px solid #f5c6cb;border-radius:6px;font-size:12px;color:#721c24;">❌ ไฟล์ไม่ถูกต้อง: ${err.message}</div>`;
+    }
+  };
+  reader.readAsText(file);
+}
+
+function doImport(replace) {
+  if(!window._importData){showToast('ไม่มีข้อมูลที่จะนำเข้า','error');return;}
+  if(replace) { if(!confirm(`แทนที่ข้อมูลทั้งหมด ${events.length} กำหนดการด้วยข้อมูลใหม่ ${window._importData.length} กำหนดการ?`)) return; events=window._importData; }
+  else {
+    const existIds=new Set(events.map(e=>e.id));
+    const newEvs=window._importData.filter(e=>!existIds.has(e.id));
+    events=[...events,...newEvs];
+    showToast(`✅ นำเข้า ${newEvs.length} กำหนดการใหม่ (ข้ามซ้ำ ${window._importData.length-newEvs.length})`);
+  }
+  saveEvents(); localStorage.setItem(DEMO_FLAG,'imported');
+  if(replace) showToast(`✅ แทนที่ข้อมูลด้วย ${events.length} กำหนดการ`);
+  closeModal('exportModal'); renderAll(); window._importData=null;
+}
+
+function copyDataToClipboard() {
+  const data=JSON.stringify({version:2,exportedAt:new Date().toISOString(),events});
+  navigator.clipboard.writeText(data).then(()=>showToast('📋 คัดลอก JSON แล้ว')).catch(()=>showToast('ไม่สามารถคัดลอกได้','error'));
+}
+
+function pasteDataFromClipboard() {
+  navigator.clipboard.readText().then(text=>{
+    try {
+      const data=JSON.parse(text);
+      const evs=data.events||data;
+      if(!Array.isArray(evs)) throw new Error('invalid');
+      window._importData=evs;
+      if(confirm(`พบ ${evs.length} กำหนดการ — ต้องการเพิ่ม (รวมกับที่มีอยู่) ใช่หรือไม่?`)) doImport(false);
+    } catch{ showToast('Clipboard ไม่มีข้อมูลที่ถูกต้อง','error'); }
+  }).catch(()=>showToast('ไม่สามารถอ่าน Clipboard ได้','error'));
+}
+
+// ==================== NOTIFICATIONS ====================
+function requestNotifPermission() {
+  if(!('Notification' in window)){showToast('เบราว์เซอร์ไม่รองรับ');return;}
+  Notification.requestPermission().then(p=>{
+    if(p==='granted'){showToast('✅ เปิดแจ้งเตือนแล้ว');scheduleNotifications();}
+    else showToast('⚠️ ไม่ได้รับอนุญาต');
+  });
+}
+
+function scheduleNotifications() {
+  notifScheduled.forEach(t=>clearTimeout(t)); notifScheduled=[];
+  if(!('Notification' in window)||Notification.permission!=='granted') return;
+  const now=Date.now();
+  events.forEach(ev=>{
+    (ev.alerts||[]).forEach(alMin=>{
+      const evT=parseDate(ev.date);
+      evT.setHours(...(ev.timeStart||'09:00').split(':').map(Number),0,0);
+      const trigger=evT.getTime()-alMin*60000;
+      if(trigger>now){ const t=setTimeout(()=>new Notification(`⚖️ ${ev.title}`,{body:`แจ้งเตือนล่วงหน้า ${alMin<60?alMin+'น.':alMin/60+'ชม.'} — ${ev.location||''}`,icon:'icon-192.png'}),trigger-now); notifScheduled.push(t); }
+    });
+  });
+}
+
+// ==================== NAVIGATION ====================
+function setView(view, btn) {
+  currentView=view;
+  document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderView(); updateViewTitle();
+}
+function navDate(dir) {
+  if(currentView==='month') currentDate.setMonth(currentDate.getMonth()+dir);
+  else if(currentView==='week') currentDate.setDate(currentDate.getDate()+dir*7);
+  else currentDate.setMonth(currentDate.getMonth()+dir);
+  renderAll();
+}
+function goToday(){currentDate=new Date();renderAll();}
+function goToDate(ds){currentDate=new Date(ds);miniDate=new Date(ds);renderAll();}
+function miniNavMonth(dir){miniDate.setMonth(miniDate.getMonth()+dir);renderMiniCal();}
+function getWeekStart(d){const s=new Date(d);s.setDate(d.getDate()-d.getDay());return s;}
+function toggleFilter(type){if(activeFilters.has(type))activeFilters.delete(type);else activeFilters.add(type);renderView();}
+function getFilteredEvents(){return events.filter(e=>activeFilters.has(e.type));}
+function fmtDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+
+// parseDate: แปลง "YYYY-MM-DD" → local Date (ป้องกัน timezone shift)
+// new Date("2026-07-08") = UTC midnight → ไทย UTC+7 อาจได้วันผิด
+// วิธีแก้: split แล้วสร้างด้วย new Date(y, m, d) ซึ่งเป็น local time
+function parseDate(dateStr) {
+  if (!dateStr) return new Date(NaN);
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+// dateStr ของวันนี้ใน local time
+function todayStr() { return fmtDate(new Date()); }
+
+// เปรียบเทียบ dateStr เป็น string (ปลอดภัยกว่า Date comparison)
+function dateStrGte(a, b) { return a >= b; } // a >= b
+function dateStrLte(a, b) { return a <= b; } // a <= b
+function getMonthPrefix(y, m) { return `${y}-${String(m+1).padStart(2,'0')}`; }
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function printCalendar(){window.print();}
+function clearAllData(){if(!confirm('ล้างข้อมูลทั้งหมดใช่หรือไม่?'))return;events=[];saveEvents();localStorage.removeItem(DEMO_FLAG);showToast('🗑️ ล้างข้อมูลแล้ว');renderAll();}
+
+// ==================== TOAST ====================
+function showToast(msg, type='success') {
+  const el=document.createElement('div'); el.className='toast';
+  el.style.borderLeftColor=type==='error'?'#c0392b':'var(--gold)'; el.textContent=msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// ==================== PWA ====================
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
+}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;showInstallBanner();});
+function showInstallBanner(){
+  if(document.getElementById('installBanner'))return;
+  const b=document.createElement('div'); b.id='installBanner';
+  b.style.cssText='position:fixed;bottom:70px;right:18px;z-index:999;background:#1a2744;color:#fff;border:2px solid #c8a44a;border-radius:10px;padding:12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:260px;font-family:Sarabun,sans-serif;font-size:12px;';
+  b.innerHTML=`<div style="font-weight:700;color:#c8a44a;margin-bottom:4px;">📲 ติดตั้งแอปพลิเคชัน</div><div style="color:#ddd;margin-bottom:10px;">ติดตั้งปฏิทินอัยการบนหน้าจอหลัก</div><div style="display:flex;gap:6px;"><button onclick="installPWA()" style="flex:1;padding:7px;background:#c8a44a;color:#1a2744;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-family:Sarabun,sans-serif;">ติดตั้ง</button><button onclick="document.getElementById('installBanner').remove()" style="padding:7px 10px;background:transparent;color:#aaa;border:1px solid #555;border-radius:5px;cursor:pointer;font-family:Sarabun,sans-serif;">ไม่ใช่ตอนนี้</button></div>`;
+  document.body.appendChild(b);
+}
+function installPWA(){if(!deferredPrompt)return;deferredPrompt.prompt();deferredPrompt.userChoice.then(r=>{if(r.outcome==='accepted')showToast('✅ ติดตั้งแอปแล้ว');deferredPrompt=null;const b=document.getElementById('installBanner');if(b)b.remove();});}
+window.addEventListener('appinstalled',()=>{showToast('🎉 ติดตั้งเรียบร้อย');deferredPrompt=null;});
+
+// ==================== START ====================
+init();
+</script>
+</body>
+</html>
